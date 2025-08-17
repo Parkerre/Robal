@@ -1,0 +1,113 @@
+-- Admin Script for Roblox (Delta Compatible)
+-- Features: Fly, Noclip, Speed, ESP
+-- Commands: ;fly ;unfly ;noclip ;clip ;speed [num] ;esp on/off
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local FlyEnabled, NoclipEnabled, ESPEnabled = false, false, false
+local FlyConn, NoclipConn
+
+-- Fly
+local function StartFly()
+    if FlyEnabled then return end
+    FlyEnabled = true
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local hrp = char:WaitForChild("HumanoidRootPart")
+    FlyConn = RunService.RenderStepped:Connect(function()
+        local dir = Vector3.new()
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+            dir = dir + workspace.CurrentCamera.CFrame.LookVector
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+            dir = dir - workspace.CurrentCamera.CFrame.LookVector
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+            dir = dir - workspace.CurrentCamera.CFrame.RightVector
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+            dir = dir + workspace.CurrentCamera.CFrame.RightVector
+        end
+        hrp.Velocity = dir * 50
+    end)
+end
+
+local function StopFly()
+    FlyEnabled = false
+    if FlyConn then FlyConn:Disconnect() end
+end
+
+-- Noclip
+local function StartNoclip()
+    if NoclipEnabled then return end
+    NoclipEnabled = true
+    NoclipConn = RunService.Stepped:Connect(function()
+        for _, part in ipairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end)
+end
+
+local function StopNoclip()
+    NoclipEnabled = false
+    if NoclipConn then NoclipConn:Disconnect() end
+end
+
+-- Speed
+local function SetSpeed(num)
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid")
+    if hum then hum.WalkSpeed = tonumber(num) or 16 end
+end
+
+-- ESP
+local function ToggleESP(state)
+    ESPEnabled = state
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("Head") then
+            if state then
+                if not plr.Character:FindFirstChild("ESP") then
+                    local bill = Instance.new("BillboardGui")
+                    bill.Name = "ESP"
+                    bill.Adornee = plr.Character.Head
+                    bill.Size = UDim2.new(0, 200, 0, 50)
+                    bill.AlwaysOnTop = true
+                    local txt = Instance.new("TextLabel")
+                    txt.Size = UDim2.new(1,0,1,0)
+                    txt.Text = plr.Name
+                    txt.TextColor3 = Color3.fromRGB(255,0,0)
+                    txt.BackgroundTransparency = 1
+                    txt.Parent = bill
+                    bill.Parent = plr.Character
+                end
+            else
+                if plr.Character:FindFirstChild("ESP") then
+                    plr.Character.ESP:Destroy()
+                end
+            end
+        end
+    end
+end
+
+-- Command Handler
+LocalPlayer.Chatted:Connect(function(msg)
+    if msg:sub(1,1) == ";" then
+        local args = string.split(msg:sub(2)," ")
+        local cmd = args[1]:lower()
+        if cmd == "fly" then StartFly()
+        elseif cmd == "unfly" then StopFly()
+        elseif cmd == "noclip" then StartNoclip()
+        elseif cmd == "clip" then StopNoclip()
+        elseif cmd == "speed" then SetSpeed(args[2])
+        elseif cmd == "esp" then
+            if args[2] == "on" then ToggleESP(true)
+            elseif args[2] == "off" then ToggleESP(false)
+            end
+        end
+    end
+end)
+
+print("[Admin Script Loaded] Commands: ;fly ;unfly ;noclip ;clip ;speed [angka] ;esp on/off")
